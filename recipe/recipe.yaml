@@ -6,7 +6,6 @@ context:
   go_min: "1.25.7"
   go_mod: github.com/errata-ai/vale
   go_build: go build -v --buildmode=pie -trimpath -modcacherw -ldflags "-s -w -X main.version=${{ version }}"
-  go_bin: ${{ "$PREFIX/bin/$PKG_NAME" if unix else "%PREFIX%\\bin\\%PKG_NAME%.exe" }}
   go_mod_xz: github.com/xi2/xz
   go_mod_ts_julia: github.com/jdkato/go-tree-sitter-julia/julia
   go_mod_mathjax: github.com/litao91/goldmark-mathjax
@@ -127,10 +126,9 @@ outputs:
               - cp -r "grammars/styles/${{ grammars_dir }}" "${{ PREFIX }}/${{ styles_dir }}/${{ grammars_dir }}"
             else:
               - md "${{ PREFIX }}\${{ styles_dir }}\config"
-              - copy "grammars\styles\${{ grammars_dir }}" "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
+              - xcopy /y grammars\styles\${{ grammars_dir }} "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
           - cd "src/${{ go_mod }}"
-          - ${{ go_build }} -o "${{ go_bin }}" ./cmd/vale
-          - ${{ ls }} "${{ go_bin }}"
+          - ${{ go_build }} -o "${{ "$PREFIX/bin" if unix else "%LIBRARY_BIN%" }}vale${{ ".exe" if win }}" ./cmd/vale
           - |-
             go-licenses save ./cmd/vale --save_path "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
               {%- for i in license_ignore | split %} --ignore=${{ i }}{% endfor %}
