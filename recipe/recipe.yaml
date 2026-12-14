@@ -3,7 +3,6 @@ schema_version: 1
 
 context:
   version: "3.31.0"
-  go_min: "1.25.7"
   go_mod: github.com/errata-ai/vale
   go_build: go build -v --buildmode=pie -trimpath -modcacherw -ldflags "-s -w -X main.version=${{ version }}"
   go_mod_xz: github.com/xi2/xz
@@ -134,7 +133,6 @@ outputs:
       build:
         - ${{ compiler("go-nocgo") }}
         - go-licenses
-        - go >=${{ go_min }}
     tests:
       - package_contents:
           strict: true
