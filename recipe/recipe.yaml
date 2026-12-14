@@ -126,7 +126,10 @@ outputs:
               - cp -r "grammars/styles/${{ grammars_dir }}" "${{ PREFIX }}/${{ styles_dir }}/${{ grammars_dir }}"
             else:
               - md "${{ PREFIX }}\${{ styles_dir }}\config"
-              - xcopy /y grammars\styles\${{ grammars_dir }} "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
+              - xcopy
+                /y
+                "grammars\styles\${{ grammars_dir | replace("/", slash) }}"
+                "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
           - cd "src/${{ go_mod }}"
           - ${{ go_build }} -o "${{ "$PREFIX/bin/" if unix else "%LIBRARY_BIN%\\" }}vale${{ ".exe" if win }}" ./cmd/vale
           - |-
