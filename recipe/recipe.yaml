@@ -11,7 +11,7 @@ context:
   go_mod_mathjax: github.com/litao91/goldmark-mathjax
   license_ignore: ${{ go_mod_xz }} ${{ go_mod_ts_julia }} ${{ go_mod_mathjax }} ${{ go_mod }}
   mkdir: ${{ "mkdir -p" if unix else "md" }}
-  grep: ${{ "grep -iE " if unix else "findstr /c:" }}
+  grep: ${{ "grep -iE " if unix else "findstr /r /c:" }}
   ls: ${{ "ls -lathr" if unix else "dir" }}
   slash: ${{ "/" if unix else "\\" }}
 
@@ -142,33 +142,11 @@ outputs:
             - vale
           files:
             - share/vale/styles/config/grammars/*.wasm
-      - script:
-          # basic version
-          - vale --version
-          - vale --help
-          - vale --version | ${{ grep }}"${{ version | replace(".", "\\.") }}"
-          # cehck paths
-          - vale ls-dirs
-          - vale ls-dirs | ${{ grep }}"${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}${{ slash }}share"
-          # write bad file
-          - echo "# typoss"              > foo.py
-          # write config
-          - echo "Grammars = ALL"        >> .vale.ini
-          - echo "[*]"                   >> .vale.ini
-          - echo "BasedOnStyles = Vale"  >> .vale.ini
-          - echo "Vale.Spelling = YES"   >> .vale.ini
-          - vale ls-config
-          # check an error is found
-          - vale foo.py --output=line || echo "found typo"
-          - vale foo.py --output=line --no-exit | ${{ grep }}"typoss"
-          # fix bad file
-          - echo "# typos"             > foo.py
-          - vale foo.py --output=line
-          # global etc
-          - ${{ mkdir }} "${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}/etc/vale"
-          - echo "" > "${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}/etc/vale/.vale.ini"
-          - vale ls-dirs
-          - vale ls-dirs | ${{ grep }}"${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}${{ slash }}etc"
+      - requirements:
+          run:
+            - pytest
+        script:
+          file: test_vale.py
 
 about:
   license: MIT
