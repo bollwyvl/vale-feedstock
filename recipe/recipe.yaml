@@ -11,14 +11,12 @@ context:
   go_mod_ts_julia: github.com/jdkato/go-tree-sitter-julia/julia
   go_mod_mathjax: github.com/litao91/goldmark-mathjax
   license_ignore: ${{ go_mod_xz }} ${{ go_mod_ts_julia }} ${{ go_mod_mathjax }} ${{ go_mod }}
-  var_src_dir: ${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}
-  var_conda_prefix: ${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}
   styles_dir: share/vale/styles
+  grammars_dir: config/grammars
   mkdir: ${{ "mkdir -p" if unix else "md" }}
   grep: ${{ "grep -iE " if unix else "findstr /c:" }}
   ls: ${{ "ls -lathr" if unix else "dir" }}
   slash: ${{ "/" if unix else "\\" }}
-  cp: ${{ "cp" if unix else "copy" }}
 
 recipe:
   name: vale
@@ -30,10 +28,18 @@ source:
     target_directory: src/${{ go_mod }}
     patches:
       - 0000-use-conda-prefix.patch
+  # licenses
   - url: https://raw.githubusercontent.com/xi2/xz/refs/heads/master/LICENSE
     sha256: 5c640056d513f276d56635af7a0bed81cb7eac02a31b6e56d40c416557a8d8ce
     target_directory: license-files-manual/${{ go_mod_xz }}
-  # grammars; remove after https://github.com/conda-forge/vale-feedstock/issues/107
+  - url: https://raw.githubusercontent.com/smacker/go-tree-sitter/refs/heads/master/LICENSE
+    sha256: 3f142cc83e59348b0845af29babd2a64fa5083c11a250a0f2fa8d38d62b986b4
+    target_directory: license-files-manual/github.com/smacker/go-tree-sitter
+  - url: https://raw.githubusercontent.com/jdkato/go-tree-sitter-julia/refs/heads/main/LICENSE
+    target_directory: license-files-manual/{{ go_mod_ts_julia }}
+    sha256: 65f973689767066d26c57ed095d64ba8618f482d4cb28e5eaa0089372a2616ff
+  # TODO: remove after https://github.com/conda-forge/vale-feedstock/issues/107
+  # grammars
   - url: https://github.com/vale-cli/vale/releases/download/v${{ version }}/grammar-bash.zip
     sha256: 33c0bba143c94a3c744746ae4ee9e9c24c3d0247e08bf6d9a23a1f63e5f160af
     target_directory: grammars
@@ -113,17 +119,22 @@ outputs:
     build:
       script:
         env:
-          GOPATH: ${{ var_src_dir }}
+          GOPATH: ${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}
         content:
-          - ${{ mkdir }} "${{ var_conda_prefix }}/${{ styles_dir }}/grammars"
-          - ${{ cp }} grammars/*/*/*.wasm "${{ var_conda_prefix }}/${{ styles_dir }}/grammars"
+          - if: unix
+            then:
+              - mkdir -p "${{ PREFIX }}/${{ styles_dir }}/config"
+              - cp -r "grammars/styles/${{ grammars_dir }}" "${{ PREFIX }}/${{ styles_dir }}/${{ grammars_dir }}"
+            else:
+              - md "${{ PREFIX }}\${{ styles_dir }}\config"
+              - copy "grammars\styles\${{ grammars_dir }}" "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
           - cd "src/${{ go_mod }}"
           - ${{ go_build }} -o "${{ go_bin }}" ./cmd/vale
           - ${{ ls }} "${{ go_bin }}"
           - |-
-            go-licenses save ./cmd/vale --save_path "${{ var_src_dir }}/license-files"
+            go-licenses save ./cmd/vale --save_path "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
               {%- for i in license_ignore | split %} --ignore=${{ i }}{% endfor %}
-          - ${{ ls }} "${{ var_src_dir }}/license-files"
+          - ${{ ls }} "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
     requirements:
       build:
         - ${{ compiler("go-cgo") }}
@@ -146,17 +157,34 @@ outputs:
           bin:
             - vale
           files:
-            - ${{ styles_dir }}/grammars/*.wasm
+            - ${{ styles_dir }}/${{ grammars_dir }}/*.wasm
       - script:
+          # basic version
           - vale --version
           - vale --help
           - vale --version | ${{ grep }}"${{ version | replace(".", "\\.") }}"
+          # cehck paths
           - vale ls-dirs
-          - vale ls-dirs | ${{ grep }}"${{ var_conda_prefix }}${{ slash }}share"
-          - ${{ mkdir }} "${{ var_conda_prefix }}/etc/vale"
-          - echo "" > "${{ var_conda_prefix }}/etc/vale/.vale.ini"
+          - vale ls-dirs | ${{ grep }}"${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}${{ slash }}share"
+          # write bad file
+          - echo "# typoss"              > foo.py
+          # write config
+          - echo "Grammars = ALL"        >> .vale.ini
+          - echo "[*]"                   >> .vale.ini
+          - echo "BasedOnStyles = Vale"  >> .vale.ini
+          - echo "Vale.Spelling = YES"   >> .vale.ini
+          - vale ls-config
+          # check an error is found
+          - vale foo.py --output=line || echo "found typo"
+          - vale foo.py --output=line --no-exit | ${{ grep }}"typoss"
+          # fix bad file
+          - echo "# typos"             > foo.py
+          - vale foo.py --output=line
+          # global etc
+          - ${{ mkdir }} "${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}/etc/vale"
+          - echo "" > "${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}/etc/vale/.vale.ini"
           - vale ls-dirs
-          - vale ls-dirs | ${{ grep }}"${{ var_conda_prefix }}${{ slash }}etc"
+          - vale ls-dirs | ${{ grep }}"${{ "$CONDA_PREFIX" if unix else "%CONDA_PREFIX%" }}${{ slash }}etc"
 
 about:
   license: MIT
