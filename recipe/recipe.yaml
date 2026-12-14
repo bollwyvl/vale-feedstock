@@ -128,7 +128,7 @@ outputs:
               - md "${{ PREFIX }}\${{ styles_dir }}\config"
               - xcopy /y grammars\styles\${{ grammars_dir }} "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
           - cd "src/${{ go_mod }}"
-          - ${{ go_build }} -o "${{ "$PREFIX/bin" if unix else "%LIBRARY_BIN%" }}vale${{ ".exe" if win }}" ./cmd/vale
+          - ${{ go_build }} -o "${{ "$PREFIX/bin/" if unix else "%LIBRARY_BIN%\\" }}vale${{ ".exe" if win }}" ./cmd/vale
           - |-
             go-licenses save ./cmd/vale --save_path "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
               {%- for i in license_ignore | split %} --ignore=${{ i }}{% endfor %}
