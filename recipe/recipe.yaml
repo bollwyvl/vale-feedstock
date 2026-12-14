@@ -126,8 +126,7 @@ outputs:
               - cp -r "grammars/styles/${{ grammars_dir }}" "${{ PREFIX }}/${{ styles_dir }}/${{ grammars_dir }}"
             else:
               - md "${{ PREFIX }}\${{ styles_dir }}\config"
-              - xcopy
-                /y
+              - xcopy /s /y
                 "grammars\styles\${{ grammars_dir | replace("/", slash) }}"
                 "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
           - cd "src/${{ go_mod }}"
