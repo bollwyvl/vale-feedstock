@@ -22,8 +22,8 @@ FILES = {
 Grammars = ALL
 
 [*]
-BaseOnStyles = Vale
-Vale.Spelling = ON
+BasedOnStyles = Vale
+Vale.Spelling = YES
 """,
     BAD_PY: """
 def typosss():
