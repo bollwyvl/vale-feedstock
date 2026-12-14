@@ -74,8 +74,10 @@ def test_ls_dirs(a_vale_project: Path) -> None:
 def test_check(a_vale_project: Path) -> None:
     res = vale([BAD_PY], cwd=a_vale_project)
     assert res.returncode != 0
+    assert not res.stderr
     res = vale([GOOD_PY], cwd=a_vale_project)
     assert res.returncode == 0
+    assert not res.stderr
 
 
 @pytest.fixture

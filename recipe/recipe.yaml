@@ -122,7 +122,8 @@ outputs:
               - mkdir -p "${{ PREFIX }}/share/vale/styles/config"
               - cp -r "grammars/styles/config/grammars/" "${{ PREFIX }}/share/vale/styles/config/grammars/"
             else:
-              - xcopy /s /y "grammars\styles\config\" "${{ PREFIX }}\share\vale\styles\config\grammars\"
+              - md "${{ PREFIX }}\share\vale\styles\config"
+              - xcopy /s /y "grammars\styles\config\grammars" "${{ PREFIX }}\share\vale\styles\config\"
           - cd "src/${{ go_mod }}"
           - ${{ go_build }} -o "${{ "$PREFIX/bin/" if unix else "%LIBRARY_BIN%\\" }}vale${{ ".exe" if win }}" ./cmd/vale
           - |-
