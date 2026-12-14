@@ -10,8 +10,6 @@ context:
   go_mod_ts_julia: github.com/jdkato/go-tree-sitter-julia/julia
   go_mod_mathjax: github.com/litao91/goldmark-mathjax
   license_ignore: ${{ go_mod_xz }} ${{ go_mod_ts_julia }} ${{ go_mod_mathjax }} ${{ go_mod }}
-  styles_dir: share/vale/styles
-  grammars_dir: config/grammars
   mkdir: ${{ "mkdir -p" if unix else "md" }}
   grep: ${{ "grep -iE " if unix else "findstr /c:" }}
   ls: ${{ "ls -lathr" if unix else "dir" }}
@@ -122,13 +120,10 @@ outputs:
         content:
           - if: unix
             then:
-              - mkdir -p "${{ PREFIX }}/${{ styles_dir }}/config"
-              - cp -r "grammars/styles/${{ grammars_dir }}" "${{ PREFIX }}/${{ styles_dir }}/${{ grammars_dir }}"
+              - mkdir -p "${{ PREFIX }}/share/vale/styles/config"
+              - cp -r "grammars/styles/config/grammars/" "${{ PREFIX }}/share/vale/styles/config/grammars/"
             else:
-              - md "${{ PREFIX }}\${{ styles_dir }}\config"
-              - xcopy /s /y
-                "grammars\styles\${{ grammars_dir | replace("/", slash) }}"
-                "${{ PREFIX }}\${{ styles_dir }}\${{ grammars_dir }}"
+              - xcopy /s /y "grammars\styles\config\" "${{ PREFIX }}\share\vale\styles\config\grammars\"
           - cd "src/${{ go_mod }}"
           - ${{ go_build }} -o "${{ "$PREFIX/bin/" if unix else "%LIBRARY_BIN%\\" }}vale${{ ".exe" if win }}" ./cmd/vale
           - |-
@@ -146,7 +141,7 @@ outputs:
           bin:
             - vale
           files:
-            - ${{ styles_dir }}/${{ grammars_dir }}/*.wasm
+            - share/vale/styles/config/grammars/*.wasm
       - script:
           # basic version
           - vale --version
