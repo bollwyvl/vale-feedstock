@@ -7,10 +7,6 @@ context:
   go_mod_xz: github.com/xi2/xz
   go_mod_ts_julia: github.com/jdkato/go-tree-sitter-julia/julia
   go_mod_mathjax: github.com/litao91/goldmark-mathjax
-  mkdir: ${{ "mkdir -p" if unix else "md" }}
-  grep: ${{ "grep -iE " if unix else "findstr /r /c:" }}
-  ls: ${{ "ls -lathr"   if unix else "dir" }}
-  slash: ${{ "/"        if unix else "\\" }}
 
 recipe:
   name: vale
@@ -32,7 +28,7 @@ source:
     sha256: 3f142cc83e59348b0845af29babd2a64fa5083c11a250a0f2fa8d38d62b986b4
     target_directory: license-files-manual/github.com/smacker/go-tree-sitter
   - url: https://raw.githubusercontent.com/jdkato/go-tree-sitter-julia/refs/heads/main/LICENSE
-    target_directory: license-files-manual/{{ go_mod_ts_julia }}
+    target_directory: license-files-manual/${{ go_mod_ts_julia }}
     sha256: 65f973689767066d26c57ed095d64ba8618f482d4cb28e5eaa0089372a2616ff
 
 build:
@@ -44,47 +40,24 @@ build:
 outputs:
   # fetch grammars until https://github.com/conda-forge/vale-feedstock/issues/107
   - staging:
-      name: grammars
+      name: staging
     build:
       script:
         env:
+          PKG_VERSION: ${{ version }}
           CHECKSUMS: vale_${{ version }}_checksums.txt
-        file: fetch_grammars.py
-    requirements:
-      host:
-        - python >=3.11
-
-  - package:
-      name: vale
-    inherit: grammars
-    build:
-      script:
-        env:
-          GOPATH: ${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}
-        content:
-          - if: unix
-            then:
-              - mkdir -p "${{ PREFIX }}/share/vale/styles/config"
-              - cp -r "grammars/" "${{ PREFIX }}/share/vale/styles/config/grammars/"
-            else:
-              - md "${{ PREFIX }}\share\vale\styles\config"
-              - xcopy /s /y "grammars" "${{ PREFIX }}\share\vale\styles\config\grammars\"
-          - cd "src/${{ go_mod }}"
-          - go build -v
-            --buildmode=pie
-            -trimpath
-            -modcacherw
-            -ldflags "-s -w -X main.version=${{ version }}"
-            -o "${{ "$PREFIX/bin/" if unix else "%LIBRARY_BIN%\\" }}vale${{ ".exe" if win }}" ./cmd/vale
-          - |-
-            {% set license_ignore = [go_mod_xz, go_mod_ts_julia, go_mod_mathjax, go_mod] | join(" ") | split %}
-            go-licenses save ./cmd/vale --save_path "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
-              {%- for i in license_ignore | split %} --ignore=${{ i }}{% endfor %}
-          - ${{ ls }} "${{ "$SRC_DIR" if unix else "%SRC_DIR%" }}/license-files"
+          VALE_GO_MOD: ${{ go_mod }}
+          LICENSE_IGNORE: ${{ go_mod }} ${{ go_mod_xz }} ${{ go_mod_ts_julia }} ${{ go_mod_mathjax }}
+        file: build_vale.py
     requirements:
       build:
         - ${{ compiler("go-nocgo") }}
         - go-licenses
+        - python >=3.11
+
+  - package:
+      name: vale
+    inherit: staging
     tests:
       - package_contents:
           strict: true
